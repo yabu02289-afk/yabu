@@ -1,0 +1,283 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPhone(phone) {
+      return phone is string && phone.size() <= 20 && phone.matches('^\\+251[79][0-9]{8}$');
+    }
+
+    function isValidWalletAccount(data, userId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'displayName',
+        'phoneNumber',
+        'balanceEtb',
+        'currency',
+        'kycTier',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'displayName',
+        'phoneNumber',
+        'balanceEtb',
+        'currency',
+        'kycTier',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.ownerId is string && data.ownerId.size() <= 128 && data.ownerId == userId && data.ownerId == request.auth.uid
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+      && isValidPhone(data.phoneNumber)
+      && (data.balanceEtb is int || data.balanceEtb is float) && data.balanceEtb >= 0 && data.balanceEtb <= 50000000
+      && data.currency == 'ETB'
+      && (data.kycTier == 'Standard' || data.kycTier == 'Verified')
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidMastercard(data, userId) {
+      return data.keys().hasAll([
+        'id',
+        'ownerId',
+        'label',
+        'holderName',
+        'brand',
+        'variant',
+        'maskedPan',
+        'last4',
+        'expiry',
+        'balanceEtb',
+        'monthlyLimitEtb',
+        'monthlySpentEtb',
+        'status',
+        'allowInternational',
+        'allowOnline',
+        'allowContactless',
+        'allowAtm',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'ownerId',
+        'label',
+        'holderName',
+        'brand',
+        'variant',
+        'maskedPan',
+        'last4',
+        'expiry',
+        'balanceEtb',
+        'monthlyLimitEtb',
+        'monthlySpentEtb',
+        'status',
+        'allowInternational',
+        'allowOnline',
+        'allowContactless',
+        'allowAtm',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.ownerId is string && data.ownerId.size() <= 128 && data.ownerId == userId && data.ownerId == request.auth.uid
+      && data.label is string && data.label.size() >= 1 && data.label.size() <= 48
+      && data.holderName is string && data.holderName.size() >= 1 && data.holderName.size() <= 64
+      && data.brand == 'Mastercard'
+      && (data.variant == 'virtual-global' || data.variant == 'physical-ethiopia')
+      && data.maskedPan is string && data.maskedPan.size() >= 12 && data.maskedPan.size() <= 24
+      && data.last4 is string && data.last4.size() == 4 && data.last4.matches('^[0-9]{4}$')
+      && data.expiry is string && data.expiry.size() == 5 && data.expiry.matches('^(0[1-9]|1[0-2])/[0-9]{2}$')
+      && (data.balanceEtb is int || data.balanceEtb is float) && data.balanceEtb >= 0 && data.balanceEtb <= 50000000
+      && (data.monthlyLimitEtb is int || data.monthlyLimitEtb is float) && data.monthlyLimitEtb >= 100 && data.monthlyLimitEtb <= 10000000
+      && (data.monthlySpentEtb is int || data.monthlySpentEtb is float) && data.monthlySpentEtb >= 0 && data.monthlySpentEtb <= 50000000
+      && (data.status == 'active' || data.status == 'frozen')
+      && data.allowInternational is bool
+      && data.allowOnline is bool
+      && data.allowContactless is bool
+      && data.allowAtm is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data, userId) {
+      return data.keys().hasAll([
+        'id',
+        'ownerId',
+        'reference',
+        'title',
+        'counterparty',
+        'category',
+        'direction',
+        'fundingSource',
+        'originalAmount',
+        'originalCurrency',
+        'amountEtb',
+        'feeEtb',
+        'totalEtb',
+        'exchangeRate',
+        'status',
+        'note',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'ownerId',
+        'reference',
+        'title',
+        'counterparty',
+        'category',
+        'direction',
+        'fundingSource',
+        'cardId',
+        'originalAmount',
+        'originalCurrency',
+        'amountEtb',
+        'feeEtb',
+        'totalEtb',
+        'exchangeRate',
+        'status',
+        'note',
+        'createdAt'
+      ])
+      && isValidId(data.id)
+      && data.ownerId is string && data.ownerId.size() <= 128 && data.ownerId == userId && data.ownerId == request.auth.uid
+      && data.reference is string && data.reference.size() >= 6 && data.reference.size() <= 32 && data.reference.matches('^[A-Z0-9\\-]+$')
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+      && data.counterparty is string && data.counterparty.size() >= 1 && data.counterparty.size() <= 80
+      && data.category in ['topup', 'transfer', 'bill', 'telecom', 'merchant', 'global-card', 'card-transfer']
+      && (data.direction == 'in' || data.direction == 'out')
+      && (data.fundingSource == 'wallet' || data.fundingSource == 'mastercard')
+      && (!data.keys().hasAny(['cardId']) || (data.cardId is string && isValidId(data.cardId)))
+      && (data.originalAmount is int || data.originalAmount is float) && data.originalAmount > 0 && data.originalAmount <= 50000000
+      && (data.originalCurrency == 'ETB' || data.originalCurrency == 'USD')
+      && (data.amountEtb is int || data.amountEtb is float) && data.amountEtb > 0 && data.amountEtb <= 50000000
+      && (data.feeEtb is int || data.feeEtb is float) && data.feeEtb >= 0 && data.feeEtb <= 500000
+      && (data.totalEtb is int || data.totalEtb is float) && data.totalEtb > 0 && data.totalEtb <= 50500000
+      && (data.exchangeRate is int || data.exchangeRate is float) && data.exchangeRate > 0 && data.exchangeRate <= 1000
+      && data.status in ['completed', 'pending', 'failed']
+      && data.note is string && data.note.size() <= 140
+      && data.createdAt is timestamp;
+    }
+
+    function isValidContact(data, userId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'phoneOrAccount', 'provider', 'createdAt'])
+      && data.keys().hasOnly(['id', 'ownerId', 'name', 'phoneOrAccount', 'provider', 'createdAt'])
+      && isValidId(data.id)
+      && data.ownerId is string && data.ownerId.size() <= 128 && data.ownerId == userId && data.ownerId == request.auth.uid
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 64
+      && data.phoneOrAccount is string && data.phoneOrAccount.size() >= 4 && data.phoneOrAccount.size() <= 40
+      && data.provider in ['PWallet', 'telebirr', 'CBE', 'Dashen Bank', 'Awash Bank', 'Bank of Abyssinia', 'Cooperative Bank', 'Wegagen Bank']
+      && data.createdAt is timestamp;
+    }
+
+    // Owner-isolated wallet account (PII restricted to owner)
+    match /users/{userId}/wallet/{walletId} {
+      allow get: if isOwner(userId) && isValidId(walletId) && walletId == 'main';
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerified() && isOwner(userId) && isValidId(walletId) && walletId == 'main'
+        && isValidWalletAccount(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isOwner(userId) && isValidId(walletId) && walletId == 'main'
+        && isValidWalletAccount(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().currency == existing().currency
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['balanceEtb', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phoneNumber', 'updatedAt'])
+        );
+      allow delete: if false;
+    }
+
+    // Owner-isolated Mastercard Ethiopia cards
+    match /users/{userId}/cards/{cardId} {
+      allow get: if isOwner(userId) && isValidId(cardId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerified() && isOwner(userId) && isValidId(cardId)
+        && incoming().id == cardId
+        && isValidMastercard(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isOwner(userId) && isValidId(cardId)
+        && isValidMastercard(incoming(), userId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().brand == existing().brand
+        && incoming().variant == existing().variant
+        && incoming().maskedPan == existing().maskedPan
+        && incoming().last4 == existing().last4
+        && incoming().expiry == existing().expiry
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['balanceEtb', 'monthlySpentEtb', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['balanceEtb', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['monthlyLimitEtb', 'allowInternational', 'allowOnline', 'allowContactless', 'allowAtm', 'label', 'updatedAt'])
+        );
+      allow delete: if false;
+    }
+
+    // Immutable owner-isolated transaction ledger
+    match /users/{userId}/transactions/{txId} {
+      allow get: if isOwner(userId) && isValidId(txId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerified() && isOwner(userId) && isValidId(txId)
+        && incoming().id == txId
+        && isValidTransaction(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Owner-isolated saved contacts
+    match /users/{userId}/contacts/{contactId} {
+      allow get: if isOwner(userId) && isValidId(contactId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerified() && isOwner(userId) && isValidId(contactId)
+        && incoming().id == contactId
+        && isValidContact(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if isVerified() && isOwner(userId) && isValidId(contactId)
+        && isValidContact(incoming(), userId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phoneOrAccount', 'provider']);
+      allow delete: if isVerified() && isOwner(userId) && isValidId(contactId);
+    }
+  }
+}

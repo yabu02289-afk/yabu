@@ -1,0 +1,321 @@
+{
+  "entities": {
+    "WalletAccount": {
+      "title": "Wallet Account",
+      "description": "Private PWallet Ethiopia account balance and owner metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "phoneNumber": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^\\+251[79][0-9]{8}$"
+        },
+        "balanceEtb": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["ETB"]
+        },
+        "kycTier": {
+          "type": "string",
+          "enum": ["Standard", "Verified"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "phoneNumber",
+        "balanceEtb",
+        "currency",
+        "kycTier",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MastercardCard": {
+      "title": "Mastercard Ethiopia Card",
+      "description": "Virtual or physical Mastercard Ethiopia card metadata and spending controls without raw PAN or CVV.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "holderName": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "brand": {
+          "type": "string",
+          "enum": ["Mastercard"]
+        },
+        "variant": {
+          "type": "string",
+          "enum": ["virtual-global", "physical-ethiopia"]
+        },
+        "maskedPan": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "last4": {
+          "type": "string",
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$"
+        },
+        "expiry": {
+          "type": "string",
+          "maxLength": 5,
+          "pattern": "^(0[1-9]|1[0-2])/[0-9]{2}$"
+        },
+        "balanceEtb": {
+          "type": "number"
+        },
+        "monthlyLimitEtb": {
+          "type": "number"
+        },
+        "monthlySpentEtb": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "frozen"]
+        },
+        "allowInternational": {
+          "type": "boolean"
+        },
+        "allowOnline": {
+          "type": "boolean"
+        },
+        "allowContactless": {
+          "type": "boolean"
+        },
+        "allowAtm": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "label",
+        "holderName",
+        "brand",
+        "variant",
+        "maskedPan",
+        "last4",
+        "expiry",
+        "balanceEtb",
+        "monthlyLimitEtb",
+        "monthlySpentEtb",
+        "status",
+        "allowInternational",
+        "allowOnline",
+        "allowContactless",
+        "allowAtm",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WalletTransaction": {
+      "title": "Wallet Transaction",
+      "description": "Immutable financial ledger record for PWallet ETB and Mastercard Ethiopia payments.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reference": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "counterparty": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "topup",
+            "transfer",
+            "bill",
+            "telecom",
+            "merchant",
+            "global-card",
+            "card-transfer"
+          ]
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["in", "out"]
+        },
+        "fundingSource": {
+          "type": "string",
+          "enum": ["wallet", "mastercard"]
+        },
+        "cardId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "originalAmount": {
+          "type": "number"
+        },
+        "originalCurrency": {
+          "type": "string",
+          "enum": ["ETB", "USD"]
+        },
+        "amountEtb": {
+          "type": "number"
+        },
+        "feeEtb": {
+          "type": "number"
+        },
+        "totalEtb": {
+          "type": "number"
+        },
+        "exchangeRate": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed", "pending", "failed"]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "reference",
+        "title",
+        "counterparty",
+        "category",
+        "direction",
+        "fundingSource",
+        "originalAmount",
+        "originalCurrency",
+        "amountEtb",
+        "feeEtb",
+        "totalEtb",
+        "exchangeRate",
+        "status",
+        "note",
+        "createdAt"
+      ]
+    },
+    "SavedContact": {
+      "title": "Saved Contact",
+      "description": "Saved Ethiopian phone, telebirr, PWallet, or bank beneficiary.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "phoneOrAccount": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "provider": {
+          "type": "string",
+          "enum": [
+            "PWallet",
+            "telebirr",
+            "CBE",
+            "Dashen Bank",
+            "Awash Bank",
+            "Bank of Abyssinia",
+            "Cooperative Bank",
+            "Wegagen Bank"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "name", "phoneOrAccount", "provider", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/wallet/{walletId}": {
+      "schema": { "$ref": "#/entities/WalletAccount" },
+      "description": "Owner-isolated wallet balance and profile metadata."
+    },
+    "/users/{userId}/cards/{cardId}": {
+      "schema": { "$ref": "#/entities/MastercardCard" },
+      "description": "Owner-isolated Mastercard Ethiopia virtual and physical card records."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/WalletTransaction" },
+      "description": "Immutable owner-isolated transaction ledger."
+    },
+    "/users/{userId}/contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/SavedContact" },
+      "description": "Owner-isolated saved payment beneficiaries."
+    }
+  }
+}

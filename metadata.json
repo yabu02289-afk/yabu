@@ -1,0 +1,6 @@
+{
+  "name": "PWallet Ethiopia",
+  "description": "Ethiopian digital wallet with integrated Mastercard Ethiopia virtual and physical cards to send money, pay local utilities, and pay any global or Ethiopian merchant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
